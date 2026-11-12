@@ -30,7 +30,7 @@ subjects: an opaque, random subject per key, and nothing else.
 **Two deployment modes:**
 
 1. **Server mode** — run the `shepherd` binary as a standalone Go HTTP server
-   (default port `8084`).
+   (default port `8083`).
 2. **Middleware mode** — import `azzurrotech/shepherd/middleware` inside any
    other Go server and wrap your own `http.Handler`s. See
    [`examples/middleware-demo`](examples/middleware-demo/main.go) for a complete
@@ -110,7 +110,7 @@ go build .
 # Deterministic admin token + keys: provide a secret (>=16 bytes) or set
 # SHEPHERD_SECRET. Without one, an ephemeral secret is generated and everything
 # dies with the process.
-./shepherd -port 8084 -secret 0123456789abcdef0123456789abcdef
+./shepherd -port 8083 -secret 0123456789abcdef0123456789abcdef
 ```
 
 The banner prints the **admin token** — send it as `X-Shepherd-Admin` on every
@@ -118,7 +118,7 @@ management call:
 
 ```
 shepherd 0.1.0 - identity-less IAM, firewall, rate limiter, gateway
-listening on :8084
+listening on :8083
 issuer:         azzurrotech/shepherd
 firewall:       0 rules, default allow
 rate limit:     per client (IP) with in-memory token bucket
@@ -132,20 +132,20 @@ ADMIN=<token from the banner>
 H='Content-Type: application/json'
 
 # 1. Issue a capability key
-TOK=$(curl -s -X POST localhost:8084/api/keys -H "$H" -H "X-Shepherd-Admin: $ADMIN" \
+TOK=$(curl -s -X POST localhost:8083/api/keys -H "$H" -H "X-Shepherd-Admin: $ADMIN" \
   -d '{"scopes":["read:orders"],"roles":["member"],"ttl":"1h"}' | jq -r .token)
 
 # 2. Register a backend behind the gateway
-curl -s -X POST localhost:8084/api/upstreams -H "$H" -H "X-Shepherd-Admin: $ADMIN" \
+curl -s -X POST localhost:8083/api/upstreams -H "$H" -H "X-Shepherd-Admin: $ADMIN" \
   -d '{"name":"orders","prefix":"orders","target":"http://localhost:9100",
        "scopes":["read:orders"],
        "query_enrich":{"uid":"sub","scopes":"scopes"}}' >/dev/null
 
 # 3. Call the protected API through the gateway (enriched + signed)
-curl -s localhost:8084/gw/orders/summary -H "Authorization: Bearer $TOK"
+curl -s localhost:8083/gw/orders/summary -H "Authorization: Bearer $TOK"
 
 # 4. Revoke it
-curl -s -X POST localhost:8084/api/revoke -H "$H" -H "X-Shepherd-Admin: $ADMIN" \
+curl -s -X POST localhost:8083/api/revoke -H "$H" -H "X-Shepherd-Admin: $ADMIN" \
   -d "{\"token\":\"$TOK\"}"
 ```
 
@@ -154,7 +154,7 @@ curl -s -X POST localhost:8084/api/revoke -H "$H" -H "X-Shepherd-Admin: $ADMIN" 
 ## Server mode: CLI
 
 ```
--port string      listen port (default "8084")
+-port string      listen port (default "8083")
 -secret string    master signing secret, hex or raw bytes
                   (fallback: SHEPHERD_SECRET env var; empty = ephemeral secret)
 -issuer string    token issuer name
@@ -530,11 +530,11 @@ go test -race ./...
 ```
 
 `Dockerfile` builds a static, cgo-free image from `golang:1.20-alpine` and
-`EXPOSE 8084`. Run it with the CLI flags above.
+`EXPOSE 8083`. Run it with the CLI flags above.
 
 ```sh
 docker build -t azzurrotech/shepherd .
-docker run --rm -e SHEPHERD_SECRET=... -p 8084:8084 azzurrotech/shepherd -port 8084
+docker run --rm -e SHEPHERD_SECRET=... -p 8083:8083 azzurrotech/shepherd -port 8083
 ```
 
 ---
@@ -551,7 +551,7 @@ docker run --rm -e SHEPHERD_SECRET=... -p 8084:8084 azzurrotech/shepherd -port 8
   open internet.
 - **Reloads.** Editing the config file does not hot-reload; restart the process
   or use `/api/firewall/rules` and `/api/upstreams` for live changes.
-- **Ports.** This module defaults to `8084` (both the binary and the
+- **Ports.** This module defaults to `8083` (both the binary and the
   Dockerfile). If you wire it into the atp/stenella compose stack, map it
   consistently.
 - **Security posture.** Following [Go security best practices](/go.dev/doc/security/) and [web security guidance](https://developer.mozilla.org/en-US/docs/Web/Security), shepherd rejects malformed/expired/revoked tokens, enforces scoped RBAC, applies firewall allow/deny with default-deny capability, drops requests exceeding limits or failing validation/debouncing, and uses constant-time HMAC signature verification with proper secret length enforcement. Transport security (TLS) is expected to be terminated in front; claims are integrity-protected but not encrypted.

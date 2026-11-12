@@ -37,7 +37,7 @@ func main() {
 
 func run() error {
 	var (
-		port    = flag.String("port", "8084", "listen port (default 8084)")
+		port    = flag.String("port", "8083", "listen port (default 8083)")
 		secret  = flag.String("secret", os.Getenv("SHEPHERD_SECRET"), "master signing secret, hex or raw (env SHEPHERD_SECRET)")
 		issuer  = flag.String("issuer", middleware.DefaultIssuer, "token issuer name")
 		aud     = flag.String("audience", "", "default token audience")
@@ -97,7 +97,7 @@ func usage() {
 
 Server mode — a standalone Go HTTP server exposing shepherd's IAM surface:
 
-  -port string                 listen port (default "8084")
+  -port string                 listen port (default "8083")
   -secret string               master signing secret, hex or raw bytes
                                (fallback: SHEPHERD_SECRET env var; when both
                                are empty an ephemeral secret is generated)

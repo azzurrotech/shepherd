@@ -182,6 +182,7 @@ func (s *Server) Router() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", s.handleIndex)
 	mux.HandleFunc("/health", s.handleHealth)
+	mux.HandleFunc("/api/health", s.handleHealth)
 
 	mux.HandleFunc("/api/keys", s.handleIssue)
 	mux.HandleFunc("/api/keys/block", s.handleIssueBlock)
