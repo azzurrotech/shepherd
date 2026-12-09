@@ -1,15 +1,18 @@
-# shepherd — identity-less IAM, firewall, rate limiter, enhancing gateway.
-# Standard library only (go.mod has zero require lines); static, cgo-free image.
+# syntax=docker/dockerfile:1
+# shepherd — security without identification (Azzurro Technology Inc., MIT)
 
-FROM golang:1.20-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /src
 COPY go.mod ./
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/shepherd .
+RUN CGO_ENABLED=0 GOFLAGS="-trimpath" go build -ldflags="-s -w" -o /out/shepherd . \
+    && go vet ./...
 
-FROM alpine:3.19
-RUN addgroup -S shepherd && adduser -S -G shepherd shepherd
-COPY --from=build /out/shepherd /usr/local/bin/shepherd
-USER shepherd
-EXPOSE 8084
-ENTRYPOINT ["shepherd"]
+# distroless static: no shell, no package manager, non-root by default.
+FROM gcr.io/distroless/static-debian12:nonroot
+WORKDIR /app
+COPY --from=build /out/shepherd /shepherd
+COPY openapi/openapi.json ./openapi/openapi.json
+EXPOSE 8080
+ENTRYPOINT ["/shepherd"]
+CMD ["-config", "/app/shepherd.json"]

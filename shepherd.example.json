@@ -1,0 +1,29 @@
+{
+  "listen": ":8080",
+  "secret": "REPLACE_ME",
+  "firewall": {
+    "default_action": "allow",
+    "rules": [
+      { "action": "deny", "network": "203.0.113.0/24", "comment": "known-bad subnet" },
+      { "action": "allow", "network": "192.0.2.10", "comment": "trusted scanner" }
+    ]
+  },
+  "rate_limit": {
+    "requests_per_minute": 120,
+    "burst": 30,
+    "keyed_by": "ip"
+  },
+  "keys": {
+    "default_ttl_hours": 72
+  },
+  "magic_links": {
+    "ttl_seconds": 900
+  },
+  "proxy_routes": [
+    { "prefix": "/app/", "target": "http://127.0.0.1:9000" }
+  ],
+  "security_headers": {
+    "strict_transport_security": false,
+    "content_security_policy": "default-src 'self'; frame-ancestors 'none'"
+  }
+}

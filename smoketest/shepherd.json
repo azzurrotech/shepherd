@@ -1,0 +1,24 @@
+{
+  "listen": ":8099",
+  "secret": "DSKj6sWRkEcxrcjyuTr3sfkzhwTIy_8-EkzVgMr6zXk",
+  "firewall": {
+    "default_action": "allow",
+    "rules": []
+  },
+  "rate_limit": {
+    "requests_per_minute": 120,
+    "burst": 30,
+    "keyed_by": "ip"
+  },
+  "keys": {
+    "default_ttl_hours": 72
+  },
+  "magic_links": {
+    "ttl_seconds": 900
+  },
+  "proxy_routes": [],
+  "security_headers": {
+    "strict_transport_security": false,
+    "content_security_policy": "default-src 'self'; frame-ancestors 'none'"
+  }
+}

@@ -1,0 +1,322 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "shepherd API",
+    "description": "Identity-less (zero-knowledge) security gateway: capability-key IAM, software firewall, rate limiting, block-key generation, magic links and an enhancing reverse-proxy gateway. MIT licensed under Azzurro Technology Inc.",
+    "version": "0.1.0",
+    "license": {
+      "name": "MIT",
+      "url": "https://github.com/azzurrotech/shepherd/blob/main/LICENSE"
+    },
+    "contact": {
+      "name": "Azzurro Technology Inc.",
+      "url": "https://github.com/azzurrotech"
+    }
+  },
+  "servers": [
+    { "url": "/", "description": "Same-origin — served by shepherd itself" }
+  ],
+  "security": [ { "bearerAuth": [] } ],
+  "tags": [
+    { "name": "system", "description": "Health, documentation and public endpoints" },
+    { "name": "keys", "description": "Block-key generator: issue, list, block and forget capability keys" },
+    { "name": "magic-links", "description": "Single-use expiring magic-link issuer" }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": ["system"],
+        "summary": "Liveness probe",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service is up.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": ["system"],
+        "summary": "This OpenAPI document",
+        "security": [],
+        "responses": {
+          "200": { "description": "OpenAPI 3.0 JSON document." },
+          "404": { "description": "Document not configured on the server." }
+        }
+      }
+    },
+    "/magic": {
+      "get": {
+        "tags": ["magic-links"],
+        "summary": "Consume a magic link",
+        "description": "Redeems a single-use, expiring, HMAC-signed magic link and redirects (302) to its bound target path. The second redemption of the same link returns 410 Gone.",
+        "security": [],
+        "parameters": [
+          { "name": "token", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "path", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "exp", "in": "query", "required": true, "schema": { "type": "integer", "format": "int64" } },
+          { "name": "sig", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "302": { "description": "Link redeemed; Location header carries the bound target path." },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "410": { "$ref": "#/components/responses/Gone" }
+        }
+      }
+    },
+    "/api/v1/status": {
+      "get": {
+        "tags": ["system"],
+        "summary": "Live status of keys, links, rate limiter, firewall and gateway routes",
+        "responses": {
+          "200": {
+            "description": "Status snapshot.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Status" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/keys": {
+      "post": {
+        "tags": ["keys"],
+        "summary": "Generate a new access key",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IssueKeyRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Key issued. The key string is returned exactly once.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IssueKeyResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "get": {
+        "tags": ["keys"],
+        "summary": "List key bookkeeping (opaque ids, scopes, expiry, block state)",
+        "responses": {
+          "200": {
+            "description": "Key list.",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "keys": { "type": "array", "items": { "$ref": "#/components/schemas/KeyMeta" } } } } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/keys/{id}/block": {
+      "post": {
+        "tags": ["keys"],
+        "summary": "Block (revoke) a key by its opaque id",
+        "parameters": [ { "$ref": "#/components/parameters/KeyId" } ],
+        "responses": {
+          "200": {
+            "description": "Key blocked.",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "meta": { "$ref": "#/components/schemas/KeyMeta" } } } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/keys/{id}": {
+      "delete": {
+        "tags": ["keys"],
+        "summary": "Forget the bookkeeping for a key id (the self-contained token keeps verifying until expiry; use block to revoke)",
+        "parameters": [ { "$ref": "#/components/parameters/KeyId" } ],
+        "responses": {
+          "204": { "description": "Bookkeeping removed." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/magic-links": {
+      "post": {
+        "tags": ["magic-links"],
+        "summary": "Issue a single-use magic link",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IssueMagicLinkRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Link issued.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IssueMagicLinkResponse" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      },
+      "get": {
+        "tags": ["magic-links"],
+        "summary": "List issued magic links",
+        "responses": {
+          "200": {
+            "description": "Link list (newest first, capped at 100).",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "links": { "type": "array", "items": { "$ref": "#/components/schemas/MagicLink" } } } } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Self-contained `shep.<payload>.<signature>` HMAC capability key carrying the `admin` scope."
+      }
+    },
+    "parameters": {
+      "KeyId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string" },
+        "description": "Opaque 32-hex-char key id (never the key itself)."
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing, invalid, expired or blocked bearer token.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "BadRequest": {
+        "description": "Malformed request body or parameters.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "Unknown key id.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Gone": {
+        "description": "Magic link already used or expired.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": { "error": { "type": "string" } }
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "example": "ok" },
+          "version": { "type": "string" }
+        }
+      },
+      "IssueKeyRequest": {
+        "type": "object",
+        "properties": {
+          "scopes": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[a-z0-9._-]{1,64}$" },
+            "description": "Capability scopes. Defaults to [\"admin\"]."
+          },
+          "ttl_hours": { "type": "integer", "minimum": 1, "description": "Lifetime in hours; ignored when no_expiry is true." },
+          "no_expiry": { "type": "boolean", "default": false }
+        }
+      },
+      "KeyMeta": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "scopes": { "type": "array", "items": { "type": "string" } },
+          "created": { "type": "string", "format": "date-time" },
+          "expires": { "type": "string", "format": "date-time", "description": "Omitted for keys without expiry." },
+          "blocked": { "type": "boolean" }
+        }
+      },
+      "IssueKeyResponse": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string", "description": "The full `shep.*` token — returned once, never stored." },
+          "meta": { "$ref": "#/components/schemas/KeyMeta" }
+        }
+      },
+      "IssueMagicLinkRequest": {
+        "type": "object",
+        "required": ["path"],
+        "properties": {
+          "path": { "type": "string", "example": "/welcome", "description": "Absolute path the link redirects to." },
+          "ttl_seconds": { "type": "integer", "minimum": 30, "description": "Defaults to magic_links.ttl_seconds from configuration." }
+        }
+      },
+      "MagicLink": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "path": { "type": "string" },
+          "url": { "type": "string", "description": "Relative /magic?... URL — prepend the origin to share it." },
+          "created_at": { "type": "string", "format": "date-time" },
+          "expires_at": { "type": "string", "format": "date-time" },
+          "used": { "type": "boolean" }
+        }
+      },
+      "IssueMagicLinkResponse": {
+        "type": "object",
+        "properties": { "link": { "$ref": "#/components/schemas/MagicLink" } }
+      },
+      "Status": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string" },
+          "uptime_seconds": { "type": "integer", "format": "int64" },
+          "keys": {
+            "type": "object",
+            "properties": {
+              "total": { "type": "integer" },
+              "blocked": { "type": "integer" }
+            }
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "total": { "type": "integer" },
+              "used": { "type": "integer" }
+            }
+          },
+          "rate_limit": {
+            "type": "object",
+            "properties": {
+              "requests_per_minute": { "type": "integer" },
+              "burst": { "type": "integer" },
+              "tracked_clients": { "type": "integer" }
+            }
+          },
+          "firewall": {
+            "type": "object",
+            "properties": {
+              "default_action": { "type": "string", "enum": ["allow", "deny"] },
+              "rules": { "type": "array", "items": { "$ref": "#/components/schemas/FirewallRule" } }
+            }
+          },
+          "routes": { "type": "array", "items": { "$ref": "#/components/schemas/GatewayRoute" } }
+        }
+      },
+      "FirewallRule": {
+        "type": "object",
+        "properties": {
+          "action": { "type": "string", "enum": ["allow", "deny"] },
+          "network": { "type": "string" },
+          "comment": { "type": "string" }
+        }
+      },
+      "GatewayRoute": {
+        "type": "object",
+        "properties": {
+          "prefix": { "type": "string" },
+          "target": { "type": "string", "format": "uri" }
+        }
+      }
+    }
+  }
+}

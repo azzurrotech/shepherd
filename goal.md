@@ -1,0 +1,1 @@
+Security without identification — an identity-less (zero-knowledge) IAM, software firewall, API rate limiter, block-key generator, magic-link issuer, and an enhancing reverse-proxy gateway. 

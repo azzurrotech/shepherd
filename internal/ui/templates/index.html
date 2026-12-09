@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>shepherd · security without identification</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <h1>shepherd</h1>
+      <span class="ver">v{{.Version}}</span>
+    </div>
+    <p class="tag">Security without identification — identity-less IAM · software firewall · rate limiter · block-key generator · magic links · enhancing gateway</p>
+  </header>
+
+  <main class="grid">
+    <section class="card" id="card-access">
+      <h2>Access</h2>
+      <p class="hint">Paste an admin key to unlock the management API. Keys are self-contained <code>shep.*</code> HMAC capability tokens — shepherd stores nothing about you.</p>
+      <div class="row">
+        <input id="admin-key" type="password" placeholder="shep.…" autocomplete="off" spellcheck="false" aria-label="Admin access key">
+        <button id="connect-btn" class="primary">Connect</button>
+      </div>
+      <p id="access-status" class="muted"></p>
+    </section>
+
+    <section class="card">
+      <h2>Status</h2>
+      <div class="stats" id="status-stats"><p class="hint">Connect with an admin key to see live status.</p></div>
+    </section>
+
+    <section class="card">
+      <h2>Firewall</h2>
+      <p id="fw-default" class="hint">Default action: —</p>
+      <table class="tbl" id="fw-table">
+        <thead><tr><th>Action</th><th>Network</th><th>Comment</th></tr></thead>
+        <tbody id="fw-tbody"><tr><td colspan="3" class="muted">No rules configured.</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Access keys</h2>
+      <p class="hint">Block-key generator: issue capability tokens, block (revoke) or forget them. Zero-knowledge — only an opaque id and metadata are kept.</p>
+      <div class="row wrap">
+        <label>scopes <input id="key-scopes" type="text" value="admin"></label>
+        <label>TTL h <input id="key-ttl" type="number" min="1" value="72"></label>
+        <input id="key-noexp" type="checkbox"><label for="key-noexp" class="inline">no expiry</label>
+        <button id="issue-key-btn" class="primary">Generate key</button>
+      </div>
+      <pre id="new-key" class="secret hidden"></pre>
+      <table class="tbl">
+        <thead><tr><th>ID</th><th>Scopes</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+        <tbody id="keys-tbody"><tr><td colspan="5" class="muted">No keys yet.</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Magic links</h2>
+      <p class="hint">Single-use, expiring, HMAC-signed redirect URLs. A link is dead after one redemption or its TTL.</p>
+      <div class="row wrap">
+        <label>path <input id="link-path" type="text" value="/welcome"></label>
+        <label>TTL s <input id="link-ttl" type="number" min="30" value="900"></label>
+        <button id="issue-link-btn" class="primary">Issue link</button>
+      </div>
+      <pre id="new-link" class="secret hidden"></pre>
+      <table class="tbl">
+        <thead><tr><th>ID</th><th>Path</th><th>Expires</th><th>Status</th></tr></thead>
+        <tbody id="links-tbody"><tr><td colspan="4" class="muted">No links yet.</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Gateway routes</h2>
+      <p class="hint">Paths are reverse-proxied to their upstream with request-id, forwarding headers and bounded timeouts.</p>
+      <table class="tbl">
+        <thead><tr><th>Prefix</th><th>Target</th></tr></thead>
+        <tbody id="routes-tbody"><tr><td colspan="2" class="muted">No routes configured.</td></tr></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Documentation</h2>
+      <p class="hint">Machine-readable API contract (OpenAPI 3.0), MIT licensed under Azzurro Technology Inc.</p>
+      <ul class="links">
+        <li><a href="/openapi.json" target="_blank" rel="noopener">/openapi.json</a> — live OpenAPI document</li>
+        <li><code>openapi/openapi.json</code> — spec source in this repository</li>
+        <li><code>SECURITY.md</code> — threat model and hardening notes</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="bottom">MIT License · Azzurro Technology Inc. · github.com/azzurrotech/shepherd</footer>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

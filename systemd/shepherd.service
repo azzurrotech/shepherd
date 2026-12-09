@@ -1,0 +1,27 @@
+[Unit]
+Description=Shepherd — identity-less security gateway (Azzurro Technology Inc.)
+Documentation=https://github.com/azzurrotech/shepherd
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=shepherd
+Group=shepherd
+WorkingDirectory=/opt/shepherd
+ExecStart=/opt/shepherd -config /etc/shepherd/shepherd.json
+Restart=on-failure
+RestartSec=2
+# Hardening (works on Arch Linux and Ubuntu systemd)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/etc/shepherd
+MemoryMax=512M
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

@@ -1,3 +1,3 @@
-module azzurrotech/shepherd
+module github.com/azzurrotech/shepherd
 
-go 1.20
+go 1.24

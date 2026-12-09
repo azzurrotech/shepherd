@@ -30,3 +30,7 @@ pnpm-debug.log*
 
 # Local data
 data/
+
+#Ignore .cache and .config
+.cache/*
+.config/*

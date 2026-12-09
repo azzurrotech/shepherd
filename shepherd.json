@@ -1,64 +1,24 @@
 {
+  "listen": ":8080",
+  "secret": "QSh2uJ8_qalPJ_qZnPQ_iExPQw36XWy1aOOsJJ-Qaik",
   "firewall": {
-    "default_allow": true,
-    "rules": [
-      {
-        "name": "block the debug endpoint entirely",
-        "action": "deny",
-        "enabled": true,
-        "methods": ["GET"],
-        "path_glob": "/debug/**"
-      },
-      {
-        "name": "limit admin mutations to the office CIDR",
-        "action": "allow",
-        "enabled": true,
-        "methods": ["POST", "PUT", "DELETE"],
-        "path_glob": "/api/admin/**",
-        "sources": ["10.0.0.0/8"]
-      },
-      {
-        "name": "hard block a known scraper",
-        "action": "deny",
-        "enabled": true,
-        "path_glob": "/**",
-        "sources": ["198.51.100.7"]
-      }
-    ]
+    "default_action": "allow",
+    "rules": []
   },
-  "rate": {
-    "per_minute": 120,
-    "burst": 30
+  "rate_limit": {
+    "requests_per_minute": 120,
+    "burst": 30,
+    "keyed_by": "ip"
   },
-  "debounce": {
-    "window_ms": 250,
-    "max_inflight": 4
+  "keys": {
+    "default_ttl_hours": 72
   },
-  "regenerate": {
-    "enabled": true,
-    "scopes": ["read:orders"],
-    "roles": ["member"],
-    "ttl": "1h"
+  "magic_links": {
+    "ttl_seconds": 900
   },
-  "upstreams": [
-    {
-      "name": "orders",
-      "prefix": "orders",
-      "target": "http://localhost:9100",
-      "scopes": ["read:orders", "write:orders"],
-      "query_enrich": {
-        "uid": "sub",
-        "scopes": "scopes",
-        "tenant": "meta.tenant"
-      },
-      "max_body": 16777216
-    },
-    {
-      "name": "public-status",
-      "prefix": "status",
-      "target": "http://localhost:9101",
-      "public": true,
-      "query_enrich": { "src": "sub" }
-    }
-  ]
+  "proxy_routes": [],
+  "security_headers": {
+    "strict_transport_security": false,
+    "content_security_policy": "default-src 'self'; frame-ancestors 'none'"
+  }
 }
